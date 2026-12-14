@@ -1,0 +1,33 @@
+name: Build launcher
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Đặt APP_VERSION theo tag
+        shell: python
+        run: |
+          import os, re
+          ver = os.environ["GITHUB_REF_NAME"].lstrip("v")
+          s = open("minilumia_launcher.py", encoding="utf-8").read()
+          s = re.sub(r'APP_VERSION = ".*?"', 'APP_VERSION = "%s"' % ver, s, count=1)
+          open("minilumia_launcher.py", "w", encoding="utf-8", newline="\n").write(s)
+      - name: Build exe
+        run: |
+          python -m pip install --upgrade pyinstaller pillow
+          python -m PyInstaller --onefile --windowed --icon st.ico --name MinilumiaClient minilumia_launcher.py
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/MinilumiaClient.exe
+          generate_release_notes: true
